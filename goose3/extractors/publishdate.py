@@ -275,10 +275,14 @@ class PublishDateExtractor(BaseExtractor):
                 try:
                     # First except UNIX epoch in seconds.
                     t = datetime.fromtimestamp(date, tz=timezone.utc)
-                except ValueError:
+                except (ValueError, OverflowError, OSError):
                     # In case if `date` was milliseconds we will get `ValueError: year N is out of range`.
                     # Then let's treat this `date` as UNIX epoch in milliseconds.
-                    t = datetime.fromtimestamp(date / 1000, tz=timezone.utc)
+                    try:
+                        t = datetime.fromtimestamp(date / 1000, tz=timezone.utc)
+                    except (ValueError, OverflowError, OSError):
+                        # not a usable timestamp in either unit
+                        return None
 
                 if t:
                     date = t.isoformat()

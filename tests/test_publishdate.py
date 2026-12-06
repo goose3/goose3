@@ -20,9 +20,11 @@ See the License for the specific language governing permissions and
 limitations under the License.
 """
 
-from goose3 import Configuration, PublishDatePattern
+import unittest
 
-from .test_base import TestExtractionBase
+from goose3 import Configuration, Goose, PublishDatePattern
+
+from .test_base import TestExtractionBase, linked_data_html
 
 
 class TestPublishDate(TestExtractionBase):
@@ -90,3 +92,19 @@ class TestPublishDate(TestExtractionBase):
         }
         article = self.getArticle(config_=config3)
         self.runArticleAssertions(article=article, fields=["publish_date", "publish_datetime_utc"])
+
+
+class TestPublishDateShapes(unittest.TestCase):
+    def extract(self, html):
+        with Goose() as g:
+            return g.extract(raw_html=html)
+
+    def schema_date(self, date):
+        return linked_data_html({"@context": "https://schema.org", "@type": "NewsArticle", "datePublished": date})
+
+    def test_out_of_range_epoch(self):
+        for date in (10**20, -(10**20)):
+            with self.subTest(date=date):
+                article = self.extract(self.schema_date(date))
+                self.assertIsNone(article.publish_date)
+                self.assertIsNone(article.publish_datetime_utc)
