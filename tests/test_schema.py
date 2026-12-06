@@ -52,3 +52,12 @@ class TestSchemaShapes(unittest.TestCase):
         self.assertEqual(self.extract_schema([1, "text", None, NEWS_ARTICLE]), NEWS_ARTICLE)
         self.assertEqual(self.extract_schema({"@context": "https://schema.org", "@graph": [1, "text"]}), None)
         self.assertEqual(self.extract_schema("text", 1, NEWS_ARTICLE), NEWS_ARTICLE)
+
+    def test_context_variants(self):
+        for context in ("https://schema.org/", "http://schema.org/", ["https://schema.org", {"@language": "en"}]):
+            with self.subTest(context=context):
+                article = dict(NEWS_ARTICLE, **{"@context": context})
+                self.assertEqual(self.extract_schema(article), article)
+
+    def test_other_context_ignored(self):
+        self.assertIsNone(self.extract_schema(dict(NEWS_ARTICLE, **{"@context": "https://example.com"})))

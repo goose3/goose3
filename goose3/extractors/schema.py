@@ -25,6 +25,7 @@ import json
 from goose3.extractors import BaseExtractor
 
 KNOWN_SCHEMA_TYPES = ("ReportageNewsArticle", "NewsArticle", "Article")
+SCHEMA_CONTEXTS = ("https://schema.org", "http://schema.org")
 
 
 class SchemaExtractor(BaseExtractor):
@@ -60,6 +61,9 @@ class SchemaExtractor(BaseExtractor):
         return linked_data
 
     def __validate_context(self, content):
-        if isinstance(content, dict) and "@context" in content:
-            return content["@context"] in ("https://schema.org", "http://schema.org")
-        return False
+        if not isinstance(content, dict):
+            return False
+        # @context may be a string (with or without a trailing slash) or a list of contexts
+        context = content.get("@context")
+        contexts = context if isinstance(context, list) else [context]
+        return any(isinstance(ctx, str) and ctx.rstrip("/") in SCHEMA_CONTEXTS for ctx in contexts)
