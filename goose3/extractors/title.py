@@ -43,13 +43,14 @@ class TitleExtractor(BaseExtractor):
         if "site_name" in self.article.opengraph and self.article.opengraph["site_name"] != title:
             site_name = self.article.opengraph["site_name"]
         elif schema and schema.get("publisher"):
-            if isinstance(schema["publisher"], str):
-                site_name = schema["publisher"]
-            else:
-                site_name = schema["publisher"].get("name", "")
+            site_name = schema["publisher"]
 
         if isinstance(site_name, list):  # sometimes the metadata adds two sitenames
-            site_name = site_name[0]
+            site_name = site_name[0] if site_name else ""
+        if isinstance(site_name, dict):  # schema.org Organization
+            site_name = site_name.get("name", "")
+        if not isinstance(site_name, str):
+            site_name = ""
 
         # if there is a sperator, speratate and check if site name is present
         seps = [s for s in TITLE_SPLITTERS if s in title]
@@ -92,7 +93,11 @@ class TitleExtractor(BaseExtractor):
                 return self.clean_title(self.article.opengraph["title"][0])
             return self.clean_title(self.article.opengraph["title"])
         if self.article.schema and "headline" in self.article.schema:
-            return self.clean_title(self.article.schema["headline"])
+            headline = self.article.schema["headline"]
+            if isinstance(headline, list):  # choose one!
+                headline = headline[0] if headline else ""
+            if isinstance(headline, str):
+                return self.clean_title(headline)
 
         # try to fetch the meta headline
         meta_headline = self.parser.get_elements_by_tag(self.article.doc, tag="meta", attr="name", value="headline")
