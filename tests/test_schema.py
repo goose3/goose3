@@ -61,3 +61,8 @@ class TestSchemaShapes(unittest.TestCase):
 
     def test_other_context_ignored(self):
         self.assertIsNone(self.extract_schema(dict(NEWS_ARTICLE, **{"@context": "https://example.com"})))
+
+    def test_type_list(self):
+        article = dict(NEWS_ARTICLE, **{"@type": ["WebPage", "NewsArticle"]})
+        self.assertEqual(self.extract_schema(article), article)
+        self.assertIsNone(self.extract_schema(dict(NEWS_ARTICLE, **{"@type": ["WebPage", "Person"]})))

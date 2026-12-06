@@ -36,7 +36,10 @@ class SchemaExtractor(BaseExtractor):
         for linked_data in linked_data_nodes:
             if not isinstance(linked_data, dict):
                 continue
-            if "@type" in linked_data and linked_data["@type"] in KNOWN_SCHEMA_TYPES:
+            # @type may be a single type or a list of types
+            types = linked_data.get("@type")
+            types = types if isinstance(types, list) else [types]
+            if any(isinstance(typ, str) and typ in KNOWN_SCHEMA_TYPES for typ in types):
                 return linked_data
         return None
 
