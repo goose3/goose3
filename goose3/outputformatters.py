@@ -105,10 +105,14 @@ class OutputFormatter:
 
     def remove_negativescores_nodes(self):
         """if there are elements inside our top node that have a negative gravity score, let's give em the boot"""
-        gravity_items = self.parser.css_select(self.top_node, "*[gravityScore]")
+        # XPath attribute names are case sensitive, unlike the CSS selector: only match the attribute goose sets,
+        # not a page's own (lower-cased by the HTML parser) gravityscore attribute
+        gravity_items = self.top_node.xpath("descendant-or-self::*[@gravityScore]")
         for item in gravity_items:
-            score = self.parser.get_attribute(item, "gravityScore")
-            score = int(score, 0)
+            try:
+                score = int(self.parser.get_attribute(item, "gravityScore"))
+            except ValueError:
+                continue
             if score < 1:
                 item.getparent().remove(item)
 

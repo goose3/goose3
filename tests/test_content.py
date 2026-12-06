@@ -20,10 +20,12 @@ See the License for the specific language governing permissions and
 limitations under the License.
 """
 
-from goose3 import ArticleContextPattern
+import unittest
+
+from goose3 import ArticleContextPattern, Goose
 from goose3.text import StopWordsArabic, StopWordsChinese, StopWordsKorean
 
-from .test_base import TestExtractionBase
+from .test_base import ARTICLE_PARAGRAPH, TestExtractionBase
 
 
 class TestExtractions(TestExtractionBase):
@@ -341,3 +343,16 @@ class TestExtractionsRaw(TestExtractions):
     def extract(self, instance):
         article = instance.extract(raw_html=self.getRawHtml())
         return article
+
+
+class TestPageAttributes(unittest.TestCase):
+    def test_page_gravityscore_attribute_ignored(self):
+        # goose scores nodes with a gravityScore attribute; the page's own (lower-cased) attribute must not
+        # crash the formatter or decide what gets removed
+        for value in ("abc", "-5", ""):
+            with self.subTest(value=value):
+                para = ARTICLE_PARAGRAPH.replace("<p>", f'<p gravityscore="{value}">')
+                html = f"<html><body><div>{ARTICLE_PARAGRAPH}{para}</div></body></html>"
+                with Goose() as g:
+                    article = g.extract(raw_html=html)
+                self.assertEqual(article.cleaned_text.count("the of and a to in is it"), 10)
