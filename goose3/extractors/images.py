@@ -317,11 +317,11 @@ class ImageExtractor(BaseExtractor):
         * known  places to look for good images.
         * TODO: enable this to use a series of settings files so people can define what the image ids/classes are on
                 specific sites"""
+        # copy so the per-site names don't accumulate in the module-level list across extractions
+        known_names = list(KNOWN_IMG_DOM_NAMES)
         domain = self.get_clean_domain()
         if domain in self.custom_site_mapping:
-            classes = self.custom_site_mapping.get(domain).split("|")
-            for classname in classes:
-                KNOWN_IMG_DOM_NAMES.append(classname)
+            known_names.extend(self.custom_site_mapping.get(domain).split("|"))
 
         image = None
         doc = self.article.raw_doc
@@ -337,7 +337,7 @@ class ImageExtractor(BaseExtractor):
             return None
 
         # check for elements with known id
-        for css in KNOWN_IMG_DOM_NAMES:
+        for css in known_names:
             elements = self.parser.get_elements_by_tag(doc, attr="id", value=css)
             image = _check_elements(elements)
             if image is not None:
@@ -346,7 +346,7 @@ class ImageExtractor(BaseExtractor):
                     return self.get_image(src, score=90, extraction_type="known")
 
         # check for elements with known classes
-        for css in KNOWN_IMG_DOM_NAMES:
+        for css in known_names:
             elements = self.parser.get_elements_by_tag(doc, attr="class", value=css)
             image = _check_elements(elements)
             if image is not None:

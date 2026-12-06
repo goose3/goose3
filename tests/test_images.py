@@ -222,3 +222,13 @@ class ImageCandidateTests(ImageFetchingBase):
         }
         article = self.extract(html, responses)
         self.assertEqual(article.top_image.src, "http://example.com/big1.png")
+
+    def test_known_image_names_not_accumulated(self):
+        from goose3.extractors import images
+
+        before = list(images.KNOWN_IMG_DOM_NAMES)
+        html = f"<html><body><div>{ARTICLE_PARAGRAPH}</div></body></html>"
+        self.url = "http://cnn.com/article.html"  # cnn.com has custom image classes in known-image-css.txt
+        for _ in range(3):
+            self.extract(html, {})
+        self.assertEqual(images.KNOWN_IMG_DOM_NAMES, before)
