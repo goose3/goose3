@@ -20,7 +20,11 @@ See the License for the specific language governing permissions and
 limitations under the License.
 """
 
-from .test_base import TestExtractionBase
+import unittest
+
+from goose3 import Goose
+
+from .test_base import TestExtractionBase, linked_data_html
 
 
 class TestArticleAuthor(TestExtractionBase):
@@ -82,3 +86,16 @@ class TestArticleAuthor(TestExtractionBase):
 
         msg = f"Error {field} \nexpected: {expected_value}\nresult: {result_value}"
         self.assertEqual(expected_value, result_value, msg=msg)
+
+
+class TestSchemaAuthorShapes(unittest.TestCase):
+    def extract_authors(self, author):
+        html = linked_data_html({"@context": "https://schema.org", "@type": "NewsArticle", "author": author})
+        with Goose() as g:
+            return g.extract(raw_html=html).authors
+
+    def test_author_plain_string(self):
+        self.assertEqual(self.extract_authors("John Smith"), ["John Smith"])
+
+    def test_author_list_of_strings_and_dicts(self):
+        self.assertEqual(self.extract_authors(["John Smith", {"name": "Jane Doe"}]), ["John Smith", "Jane Doe"])

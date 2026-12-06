@@ -63,7 +63,7 @@ class AuthorsExtractor(BaseExtractor):
         authors = list()
         if self.article.schema and "author" in self.article.schema:
             schema_authors = self.article.schema["author"]
-            if isinstance(schema_authors, dict):
+            if isinstance(schema_authors, (dict, str)):
                 schema_authors = [schema_authors]
             if schema_authors is None:
                 schema_authors = []
