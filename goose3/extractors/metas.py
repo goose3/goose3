@@ -102,12 +102,16 @@ class MetasExtractor(BaseExtractor):
         return ""
 
     def get_meta_description(self):
-        """if the article has meta description set in the source, use that"""
-        return self.get_meta_content("meta[name=description]")
+        """Use the standard description, falling back to Open Graph."""
+        return self.get_meta_content("meta[name=description]") or self.get_meta_content(
+            'meta[property="og:description"]'
+        )
 
     def get_meta_keywords(self):
-        """if the article has meta keywords set in the source, use that"""
-        return self.get_meta_content("meta[name=keywords]")
+        """Use the standard keywords, falling back to Open Graph."""
+        return self.get_meta_content("meta[name=keywords]") or self.get_meta_content(
+            'meta[property="og:keywords"]'
+        )
 
     def get_meta_encoding(self):
         """Parse the meta encoding"""
