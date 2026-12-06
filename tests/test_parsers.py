@@ -85,7 +85,7 @@ class ParserBase(unittest.TestCase):
         items_result = self.parser.css_select(doc, "p > a")
         self.assertEqual(len(items_result), 1)
 
-    def test_get_elements_by_tag(self):
+    def test_get_elements_by_tag_children(self):
         html = "<html><body>"
         html += '<p>this is a test <a class="link">link</a> and this is <strong class="link">strong</strong></p>'
         html += '<p>this is a test and this is <strong class="link">strong</strong></p>'
