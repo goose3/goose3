@@ -10,6 +10,7 @@ jobs:
 
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         python-version: ['3.10', '3.11', '3.12', '3.13', '3.14', '3.15']
         lxml: ['lxml']
@@ -25,7 +26,10 @@ jobs:
       with:
         python-version: ${{ matrix.python-version }}
     - name: Install system dependencies
-      run: sudo apt-get install -y libxml2-dev libxslt1-dev
+      # libmecab-dev: fugashi (japanese extra) has no wheel for every python and builds against MeCab
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libxml2-dev libxslt1-dev libmecab-dev
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
