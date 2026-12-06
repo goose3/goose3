@@ -261,8 +261,6 @@ class ImageExtractor(BaseExtractor):
                 filesize = local_image.bytes
                 if (filesize == 0 or filesize > self.config.images_min_bytes) and filesize < max_bytes_size:
                     good_images.append(image)
-                else:
-                    images.remove(image)
             cnt += 1
         return good_images if len(good_images) > 0 else None
 

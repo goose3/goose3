@@ -208,3 +208,17 @@ class SchemaImageShapesTests(ImageFetchingBase):
                 article = self.extract(html, {requests_mock.ANY: self.big_png})
                 self.assertEqual(article.top_image.src, first)
                 self.assertEqual(article.top_image.extraction_type, "schema.org")
+
+
+class ImageCandidateTests(ImageFetchingBase):
+    def test_image_after_small_image_is_considered(self):
+        # the small image is rejected on byte size; the image right after it must still be a candidate
+        imgs = "".join(f'<img src="http://example.com/{name}.png">' for name in ("small", "big1", "big2"))
+        html = f"<html><body><div>{ARTICLE_PARAGRAPH}{imgs}{ARTICLE_PARAGRAPH}</div></body></html>"
+        responses = {
+            "http://example.com/small.png": {"content": png_bytes(10, 10)},
+            "http://example.com/big1.png": {"content": png_bytes(600, 400, padding=9000)},
+            "http://example.com/big2.png": {"content": png_bytes(600, 400, padding=9000)},
+        }
+        article = self.extract(html, responses)
+        self.assertEqual(article.top_image.src, "http://example.com/big1.png")
