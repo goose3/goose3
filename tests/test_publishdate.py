@@ -20,9 +20,11 @@ See the License for the specific language governing permissions and
 limitations under the License.
 """
 
-from goose3 import Configuration, PublishDatePattern
+import unittest
 
-from .test_base import TestExtractionBase
+from goose3 import Configuration, Goose, PublishDatePattern
+
+from .test_base import TestExtractionBase, linked_data_html
 
 
 class TestPublishDate(TestExtractionBase):
@@ -90,3 +92,30 @@ class TestPublishDate(TestExtractionBase):
         }
         article = self.getArticle(config_=config3)
         self.runArticleAssertions(article=article, fields=["publish_date", "publish_datetime_utc"])
+
+
+class TestPublishDateShapes(unittest.TestCase):
+    def extract(self, html):
+        with Goose() as g:
+            return g.extract(raw_html=html)
+
+    def schema_date(self, date):
+        return linked_data_html({"@context": "https://schema.org", "@type": "NewsArticle", "datePublished": date})
+
+    def test_out_of_range_epoch(self):
+        for date in (10**20, -(10**20)):
+            with self.subTest(date=date):
+                article = self.extract(self.schema_date(date))
+                self.assertIsNone(article.publish_date)
+                self.assertIsNone(article.publish_datetime_utc)
+
+    def test_duplicated_opengraph_date(self):
+        meta = '<meta property="article:published_time" content="2023-05-28T09:41:17+02:00">'
+        og_type = '<meta property="og:type" content="article">'
+        article = self.extract(f"<html><head>{og_type}{meta}{meta}</head><body><p>text</p></body></html>")
+        self.assertEqual(article.publish_date, "2023-05-28T09:41:17+02:00")
+        self.assertEqual(article.publish_datetime_utc.isoformat(), "2023-05-28T07:41:17+00:00")
+
+    def test_schema_date_list(self):
+        article = self.extract(self.schema_date(["2023-05-28T09:41:17+02:00", "2023-05-29T10:00:00+02:00"]))
+        self.assertEqual(article.publish_date, "2023-05-28T09:41:17+02:00")

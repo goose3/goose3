@@ -4,6 +4,14 @@
 
 * Remove support for python `3.9`; add python `3.15`
 * Support `lxml` 6; bare text in the content cleanup is now always wrapped in a `<p>` regardless of the libxml2 version
+* Schema.org / JSON-LD: accept `@context` with a trailing slash or as a list, and `@type` as a list; skip non-object entries instead of failing
+* Fix a schema author given as a string being split into characters; handle list-valued `headline`, `publisher`, `datePublished`, repeated `article:published_time` and out-of-range timestamps
+* Images: handle repeated `og:image` and string or list schema images; don't skip the candidate after a rejected image; stop the known image names list growing on every extraction
+* With `strict=False`, images that fail to download (connection error, timeout, malformed `data:` URI) are skipped instead of failing the extraction; `strict=True` still raises
+* Fall back to the other parser when the configured one fails (the retry used the same parser)
+* Resolve relative canonical links against the article URL (keeps the port and path)
+* Fix crashes on pages with their own `gravityscore` attribute and on element ids containing quotes
+* Find `<meta>` charsets in linear time; hostile pages with many unclosed `<meta` tags could take seconds to minutes
 
 ### 3.1.22
 

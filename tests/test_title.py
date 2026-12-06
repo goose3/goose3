@@ -20,7 +20,11 @@ See the License for the specific language governing permissions and
 limitations under the License.
 """
 
-from .test_base import TestExtractionBase
+import unittest
+
+from goose3 import Goose
+
+from .test_base import TestExtractionBase, linked_data_html
 
 
 class TestTitle(TestExtractionBase):
@@ -53,3 +57,17 @@ class TestTitle(TestExtractionBase):
         article = self.getArticle()
         fields = ["title"]
         self.runArticleAssertions(article=article, fields=fields)
+
+
+class TestSchemaTitleShapes(unittest.TestCase):
+    def extract_title(self, **fields):
+        html = linked_data_html(dict({"@context": "https://schema.org", "@type": "NewsArticle"}, **fields))
+        with Goose() as g:
+            return g.extract(raw_html=html).title
+
+    def test_headline_list(self):
+        self.assertEqual(self.extract_title(headline=["First Headline", "Second Headline"]), "First Headline")
+
+    def test_publisher_list(self):
+        self.assertEqual(self.extract_title(headline="My Article | Site", publisher=[{"name": "Site"}]), "My Article")
+        self.assertEqual(self.extract_title(headline="My Article | Site", publisher=["Site"]), "My Article")

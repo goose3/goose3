@@ -35,6 +35,15 @@ from goose3.version import __version__
 
 CURRENT_PATH = os.path.dirname(os.path.abspath(__file__))
 
+# enough stopwords for the content extractor to pick up a paragraph
+ARTICLE_PARAGRAPH = "<p>" + "the of and a to in is it that was for on are " * 5 + "</p>"
+
+
+def linked_data_html(*objects, head=""):
+    """Build a minimal article page with one application/ld+json script per object"""
+    scripts = "".join(f'<script type="application/ld+json">{json.dumps(obj)}</script>' for obj in objects)
+    return f"<html><head><title>Page</title>{head}{scripts}</head><body><div>{ARTICLE_PARAGRAPH}</div></body></html>"
+
 
 def load_resource(path):
     try:

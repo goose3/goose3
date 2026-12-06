@@ -20,7 +20,11 @@ See the License for the specific language governing permissions and
 limitations under the License.
 """
 
-from .test_base import TestExtractionBase
+import unittest
+
+from goose3 import Goose
+
+from .test_base import TestExtractionBase, linked_data_html
 
 
 class TestSchema(TestExtractionBase):
@@ -34,3 +38,31 @@ class TestSchema(TestExtractionBase):
     def test_schema_graph(self):
         article = self.getArticle()
         self.assertEqual(article.schema, self.data["schema"])
+
+
+NEWS_ARTICLE = {"@context": "https://schema.org", "@type": "NewsArticle", "headline": "Headline"}
+
+
+class TestSchemaShapes(unittest.TestCase):
+    def extract_schema(self, *objects):
+        with Goose() as g:
+            return g.extract(raw_html=linked_data_html(*objects)).schema
+
+    def test_non_dict_entries_are_skipped(self):
+        self.assertEqual(self.extract_schema([1, "text", None, NEWS_ARTICLE]), NEWS_ARTICLE)
+        self.assertEqual(self.extract_schema({"@context": "https://schema.org", "@graph": [1, "text"]}), None)
+        self.assertEqual(self.extract_schema("text", 1, NEWS_ARTICLE), NEWS_ARTICLE)
+
+    def test_context_variants(self):
+        for context in ("https://schema.org/", "http://schema.org/", ["https://schema.org", {"@language": "en"}]):
+            with self.subTest(context=context):
+                article = dict(NEWS_ARTICLE, **{"@context": context})
+                self.assertEqual(self.extract_schema(article), article)
+
+    def test_other_context_ignored(self):
+        self.assertIsNone(self.extract_schema(dict(NEWS_ARTICLE, **{"@context": "https://example.com"})))
+
+    def test_type_list(self):
+        article = dict(NEWS_ARTICLE, **{"@type": ["WebPage", "NewsArticle"]})
+        self.assertEqual(self.extract_schema(article), article)
+        self.assertIsNone(self.extract_schema(dict(NEWS_ARTICLE, **{"@type": ["WebPage", "Person"]})))

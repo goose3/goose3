@@ -20,6 +20,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 """
 
+import time
 import unittest
 
 from goose3.text import (
@@ -59,6 +60,25 @@ class TestText(unittest.TestCase):
             get_encodings_from_content(b'<meta http-equiv="content-type" content="text/html; charset=utf-8" />'),
             ["utf-8"],
         )
+
+    def test_get_encodings_from_content_variants(self):
+        self.assertEqual(
+            get_encodings_from_content('<meta charset="windows-1252"/><meta charset=UTF-8>'), ["windows-1252", "UTF-8"]
+        )
+        self.assertEqual(get_encodings_from_content('<meta\n  charset="utf-8">'), ["utf-8"])
+        self.assertEqual(get_encodings_from_content('<meta content="text/html; charset=iso-8859-1;x">'), ["iso-8859-1"])
+        self.assertEqual(get_encodings_from_content('<?xml version="1.0" encoding="UTF-8"?><html>'), ["UTF-8"])
+        # charset outside a meta tag is not a declaration
+        self.assertEqual(get_encodings_from_content('<meta name="viewport"><p>charset=utf-8</p>'), [])
+        self.assertEqual(get_encodings_from_content("<meta"), [])
+
+    def test_get_encodings_from_content_linear_time(self):
+        # many unterminated <meta tags on one line: the old single regex rescanned the line for each one
+        # (about 12 seconds for this input); a linear scan takes milliseconds
+        content = "<meta " * 32000
+        start = time.perf_counter()
+        self.assertEqual(get_encodings_from_content(content), [])
+        self.assertLess(time.perf_counter() - start, 2.0)
 
     def test_inner_trim(self):
         self.assertEqual(inner_trim("Some    Crazy  looking text"), "Some Crazy looking text")

@@ -25,6 +25,7 @@ import json
 from goose3.extractors import BaseExtractor
 
 KNOWN_SCHEMA_TYPES = ("ReportageNewsArticle", "NewsArticle", "Article")
+SCHEMA_CONTEXTS = ("https://schema.org", "http://schema.org")
 
 
 class SchemaExtractor(BaseExtractor):
@@ -33,7 +34,12 @@ class SchemaExtractor(BaseExtractor):
         metas = self.parser.get_elements_by_tag(node, "script", attr="type", value="application/ld\\+json")
         linked_data_nodes = self.__parse_linked_data_nodes(metas)
         for linked_data in linked_data_nodes:
-            if "@type" in linked_data and linked_data["@type"] in KNOWN_SCHEMA_TYPES:
+            if not isinstance(linked_data, dict):
+                continue
+            # @type may be a single type or a list of types
+            types = linked_data.get("@type")
+            types = types if isinstance(types, list) else [types]
+            if any(isinstance(typ, str) and typ in KNOWN_SCHEMA_TYPES for typ in types):
                 return linked_data
         return None
 
@@ -58,6 +64,9 @@ class SchemaExtractor(BaseExtractor):
         return linked_data
 
     def __validate_context(self, content):
-        if "@context" in content:
-            return content["@context"] in ("https://schema.org", "http://schema.org")
-        return False
+        if not isinstance(content, dict):
+            return False
+        # @context may be a string (with or without a trailing slash) or a list of contexts
+        context = content.get("@context")
+        contexts = context if isinstance(context, list) else [context]
+        return any(isinstance(ctx, str) and ctx.rstrip("/") in SCHEMA_CONTEXTS for ctx in contexts)

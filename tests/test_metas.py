@@ -20,6 +20,10 @@ See the License for the specific language governing permissions and
 limitations under the License.
 """
 
+import unittest
+
+from goose3 import Goose
+
 from .test_base import TestExtractionBase
 
 
@@ -37,3 +41,19 @@ class TestMetas(TestExtractionBase):
             self.assertFalse(True)
         except:
             self.assertTrue(True)
+
+
+class TestCanonicalLink(unittest.TestCase):
+    def canonical(self, href, url="http://example.com:8080/dir/article.html"):
+        html = f'<html><head><link rel="canonical" href="{href}"></head><body><p>text</p></body></html>'
+        with Goose() as g:
+            return g.extract(raw_html=html, url=url).canonical_link
+
+    def test_relative_canonical(self):
+        self.assertEqual(self.canonical("other.html"), "http://example.com:8080/dir/other.html")
+        self.assertEqual(self.canonical("/other.html"), "http://example.com:8080/other.html")
+        self.assertEqual(self.canonical("../up.html"), "http://example.com:8080/up.html")
+
+    def test_absolute_canonical(self):
+        self.assertEqual(self.canonical("https://other.example.org/a"), "https://other.example.org/a")
+        self.assertEqual(self.canonical("//cdn.example.org/a"), "//cdn.example.org/a")

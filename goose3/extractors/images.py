@@ -261,8 +261,6 @@ class ImageExtractor(BaseExtractor):
                 filesize = local_image.bytes
                 if (filesize == 0 or filesize > self.config.images_min_bytes) and filesize < max_bytes_size:
                     good_images.append(image)
-                else:
-                    images.remove(image)
             cnt += 1
         return good_images if len(good_images) > 0 else None
 
@@ -286,11 +284,23 @@ class ImageExtractor(BaseExtractor):
         Supported Schemas
          - Open Graph
          - schema.org"""
-        if "image" in self.article.opengraph:
-            return self.get_image(self.article.opengraph["image"], extraction_type="opengraph")
-        if self.article.schema and "image" in self.article.schema and "url" in self.article.schema["image"]:
-            return self.get_image(self.article.schema["image"]["url"], extraction_type="schema.org")
+        src = self._image_url(self.article.opengraph.get("image"))
+        if src:
+            return self.get_image(src, extraction_type="opengraph")
+        src = self._image_url(self.article.schema.get("image")) if self.article.schema else None
+        if src:
+            return self.get_image(src, extraction_type="schema.org")
         return None
+
+    @staticmethod
+    def _image_url(value):
+        """Pull an image URL out of an opengraph / schema.org value: a URL, an ImageObject with a `url`, or a list
+        of either (the first one wins)"""
+        if isinstance(value, list):
+            value = value[0] if value else None
+        if isinstance(value, dict):
+            value = value.get("url")
+        return value if isinstance(value, str) and value else None
 
     def get_local_image(self, src):
         """returns the bytes of the image file on disk"""
@@ -307,11 +317,11 @@ class ImageExtractor(BaseExtractor):
         * known  places to look for good images.
         * TODO: enable this to use a series of settings files so people can define what the image ids/classes are on
                 specific sites"""
+        # copy so the per-site names don't accumulate in the module-level list across extractions
+        known_names = list(KNOWN_IMG_DOM_NAMES)
         domain = self.get_clean_domain()
         if domain in self.custom_site_mapping:
-            classes = self.custom_site_mapping.get(domain).split("|")
-            for classname in classes:
-                KNOWN_IMG_DOM_NAMES.append(classname)
+            known_names.extend(self.custom_site_mapping.get(domain).split("|"))
 
         image = None
         doc = self.article.raw_doc
@@ -327,7 +337,7 @@ class ImageExtractor(BaseExtractor):
             return None
 
         # check for elements with known id
-        for css in KNOWN_IMG_DOM_NAMES:
+        for css in known_names:
             elements = self.parser.get_elements_by_tag(doc, attr="id", value=css)
             image = _check_elements(elements)
             if image is not None:
@@ -336,7 +346,7 @@ class ImageExtractor(BaseExtractor):
                     return self.get_image(src, score=90, extraction_type="known")
 
         # check for elements with known classes
-        for css in KNOWN_IMG_DOM_NAMES:
+        for css in known_names:
             elements = self.parser.get_elements_by_tag(doc, attr="class", value=css)
             image = _check_elements(elements)
             if image is not None:

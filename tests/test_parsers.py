@@ -23,7 +23,9 @@ limitations under the License.
 import codecs
 import os
 import unittest
+from unittest import mock
 
+from goose3 import Goose
 from goose3.parsers import Parser, ParserSoup
 from goose3.utils.constants import CAMEL_CASE_DEPRICATION
 from tests.test_base import fail_after
@@ -83,7 +85,7 @@ class ParserBase(unittest.TestCase):
         items_result = self.parser.css_select(doc, "p > a")
         self.assertEqual(len(items_result), 1)
 
-    def test_get_elements_by_tag(self):
+    def test_get_elements_by_tag_children(self):
         html = "<html><body>"
         html += '<p>this is a test <a class="link">link</a> and this is <strong class="link">strong</strong></p>'
         html += '<p>this is a test and this is <strong class="link">strong</strong></p>'
@@ -317,6 +319,14 @@ class ParserBase(unittest.TestCase):
         result = self.parser.node_to_string(doc)
         self.assertEqual(expected, result)
 
+    def test_get_element_by_id(self):
+        doc = self.parser.fromstring("""<html><body><div id="plain">a</div><div id='say"hi"'>b</div></body></html>""")
+        self.assertEqual(self.parser.get_element_by_id(doc, "plain").text, "a")
+        # ids are page content: quotes must not break (or inject into) the lookup
+        self.assertEqual(self.parser.get_element_by_id(doc, 'say"hi"').text, "b")
+        self.assertIsNone(self.parser.get_element_by_id(doc, '"] | //*[@id="plain'))
+        self.assertIsNone(self.parser.get_element_by_id(doc, "missing"))
+
     @fail_after(CAMEL_CASE_DEPRICATION, "getElementById")
     def test_get_element_by_id_old(self):  # TODO: currently there isn't one that tests this functionality directly
         self.assertTrue(True)
@@ -448,3 +458,27 @@ class TestParser(ParserBase):
 class TestSoupParser(ParserBase):
     def setUp(self):
         self.parser = ParserSoup
+
+
+class TestParserFallback(unittest.TestCase):
+    html = "<html><head><title>Fallback Title</title></head><body><p>text</p></body></html>"
+
+    def test_falls_back_to_other_parser(self):
+        # lxml fails to parse, so goose must retry with the soup parser
+        with mock.patch.object(Parser, "fromstring", side_effect=ValueError("broken")), Goose() as g:
+            article = g.extract(raw_html=self.html)
+        self.assertEqual(article.title, "Fallback Title")
+
+    def test_all_parsers_fail(self):
+        with (
+            mock.patch.object(Parser, "fromstring", side_effect=ValueError("lxml")),
+            mock.patch.object(ParserSoup, "fromstring", side_effect=ValueError("soup")),
+            Goose() as g,
+        ):
+            with self.assertRaisesRegex(ValueError, "soup"):
+                g.extract(raw_html=self.html)
+
+    def test_configured_parser_unchanged(self):
+        with mock.patch.object(Parser, "fromstring", side_effect=ValueError("broken")), Goose() as g:
+            g.extract(raw_html=self.html)
+            self.assertEqual(g.config.parser_class, "lxml")

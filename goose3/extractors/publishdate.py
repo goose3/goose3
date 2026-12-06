@@ -265,9 +265,13 @@ class PublishDateExtractor(BaseExtractor):
         # check the opengraph and ReportageNewsArticle dictionary for the
         # publication date first.
         if "article:published_time" in self.article.opengraph:
-            return self.article.opengraph["article:published_time"]
+            date = self.article.opengraph["article:published_time"]
+            # repeated meta tags are collected into a list; use the first
+            return date[0] if isinstance(date, list) else date
         if self.article.schema and "datePublished" in self.article.schema:
             date = self.article.schema["datePublished"]
+            if isinstance(date, list):
+                date = date[0] if date else None
 
             if isinstance(date, (int, float)):
                 t = None
@@ -275,10 +279,14 @@ class PublishDateExtractor(BaseExtractor):
                 try:
                     # First except UNIX epoch in seconds.
                     t = datetime.fromtimestamp(date, tz=timezone.utc)
-                except ValueError:
+                except (ValueError, OverflowError, OSError):
                     # In case if `date` was milliseconds we will get `ValueError: year N is out of range`.
                     # Then let's treat this `date` as UNIX epoch in milliseconds.
-                    t = datetime.fromtimestamp(date / 1000, tz=timezone.utc)
+                    try:
+                        t = datetime.fromtimestamp(date / 1000, tz=timezone.utc)
+                    except (ValueError, OverflowError, OSError):
+                        # not a usable timestamp in either unit
+                        return None
 
                 if t:
                     date = t.isoformat()
