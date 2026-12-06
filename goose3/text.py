@@ -35,19 +35,36 @@ SPACE_SYMBOLS = re.compile(r"[\s\xa0\t]")
 TABSSPACE = re.compile(r"[\s\t]+")
 
 
+META_OPEN = re.compile(r"<meta", re.I)
+META_CHARSET = re.compile(r'charset=[\s"\']*([a-zA-Z0-9_-]+)', re.I)
+XML_ENCODING = re.compile(r'^<\?xml.*?encoding=["\']*([a-zA-Z0-9\-_]+?) *?["\'>]')
+
+
 def get_encodings_from_content(content):
-    """Code from: https://github.com/sigmavirus24/requests-toolbelt/blob/master/requests_toolbelt/utils/deprecated.py
-    Return encodings from given content string.
+    """Return encodings from given content string: the charset of each <meta> tag, then any xml declaration.
+    Based on: https://github.com/sigmavirus24/requests-toolbelt/blob/master/requests_toolbelt/utils/deprecated.py
     :param content: string to extract encodings from."""
     if isinstance(content, bytes):
         content = content.decode("utf-8", errors="ignore")
 
-    find_charset = re.compile(
-        r'<meta.*?charset=["\']*[^a-zA-z0-9]*([a-zA-Z0-9\-_]+?)[^a-zA-z0-9]* *?["\'>]', flags=re.I
-    ).findall
+    # walk the <meta ...> tags once and only look for the charset inside each tag; a single regex spanning
+    # `<meta.*?charset=` rescans the rest of the line for every <meta and is quadratic on hostile pages
+    charsets = []
+    pos = 0
+    while True:
+        match = META_OPEN.search(content, pos)
+        if match is None:
+            break
+        end = content.find(">", match.start())
+        tag = content[match.start() :] if end == -1 else content[match.start() : end + 1]
+        charset = META_CHARSET.search(tag)
+        if charset:
+            charsets.append(charset.group(1))
+        if end == -1:
+            break
+        pos = end + 1
 
-    find_xml = re.compile(r'^<\?xml.*?encoding=["\']*([a-zA-Z0-9\-_]+?) *?["\'>]').findall
-    return find_charset(content) + find_xml(content)
+    return charsets + XML_ENCODING.findall(content)
 
 
 def inner_trim(value):
