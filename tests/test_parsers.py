@@ -23,7 +23,9 @@ limitations under the License.
 import codecs
 import os
 import unittest
+from unittest import mock
 
+from goose3 import Goose
 from goose3.parsers import Parser, ParserSoup
 from goose3.utils.constants import CAMEL_CASE_DEPRICATION
 from tests.test_base import fail_after
@@ -448,3 +450,27 @@ class TestParser(ParserBase):
 class TestSoupParser(ParserBase):
     def setUp(self):
         self.parser = ParserSoup
+
+
+class TestParserFallback(unittest.TestCase):
+    html = "<html><head><title>Fallback Title</title></head><body><p>text</p></body></html>"
+
+    def test_falls_back_to_other_parser(self):
+        # lxml fails to parse, so goose must retry with the soup parser
+        with mock.patch.object(Parser, "fromstring", side_effect=ValueError("broken")), Goose() as g:
+            article = g.extract(raw_html=self.html)
+        self.assertEqual(article.title, "Fallback Title")
+
+    def test_all_parsers_fail(self):
+        with (
+            mock.patch.object(Parser, "fromstring", side_effect=ValueError("lxml")),
+            mock.patch.object(ParserSoup, "fromstring", side_effect=ValueError("soup")),
+            Goose() as g,
+        ):
+            with self.assertRaisesRegex(ValueError, "soup"):
+                g.extract(raw_html=self.html)
+
+    def test_configured_parser_unchanged(self):
+        with mock.patch.object(Parser, "fromstring", side_effect=ValueError("broken")), Goose() as g:
+            g.extract(raw_html=self.html)
+            self.assertEqual(g.config.parser_class, "lxml")

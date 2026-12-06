@@ -20,11 +20,12 @@ See the License for the specific language governing permissions and
 limitations under the License.
 """
 
+import copy
 import logging
 import os
 import weakref
 from tempfile import mkstemp
-from typing import List, Union
+from typing import Union
 
 from goose3.article import Article  # noqa: F401
 from goose3.configuration import ArticleContextPattern, AuthorPattern, Configuration, PublishDatePattern  # noqa: F401
@@ -131,19 +132,18 @@ class Goose:
     def __crawl(self, crawl_candidate: CrawlCandidate):
         """wrap the crawling functionality"""
 
-        def crawler_wrapper(parser: str, parsers: List[str], crawl_candidate: CrawlCandidate):
+        # try the configured parser first, then fall back to the others
+        parsers = [self.config.parser_class]
+        parsers.extend(p for p in self.config.available_parsers if p != self.config.parser_class)
+        for idx, parser in enumerate(parsers):
+            config = self.config
+            if parser != self.config.parser_class:
+                # the crawler and extractors pick their parser from the config; don't change the user's config
+                config = copy.copy(self.config)
+                config.parser_class = parser
             try:
-                crawler = Crawler(self.config, self.fetcher)
-                article = crawler.crawl(crawl_candidate)
-            except (UnicodeDecodeError, ValueError) as ex:
+                return Crawler(config, self.fetcher).crawl(crawl_candidate)
+            except (UnicodeDecodeError, ValueError):
                 logger.error("Parser %s failed to parse the content", parser)
-                if parsers:
-                    parser = parsers.pop(0)  # remove it also!
-                    return crawler_wrapper(parser, parsers, crawl_candidate)
-                raise ex
-            return article
-
-        # use the wrapper
-        parsers = list(self.config.available_parsers)
-        parsers.remove(self.config.parser_class)
-        return crawler_wrapper(self.config.parser_class, parsers, crawl_candidate)
+                if idx == len(parsers) - 1:
+                    raise
