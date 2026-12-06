@@ -1,5 +1,9 @@
 # Goose3
 
+### Unreleased
+
+* Support `lxml` 6; bare text in the content cleanup is now always wrapped in a `<p>` regardless of the libxml2 version
+
 ### 3.1.22
 
 * Update to the Kurdish language stopwords; Thanks [cikay](https://github.com/cikay)

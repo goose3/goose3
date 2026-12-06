@@ -12,6 +12,11 @@ jobs:
     strategy:
       matrix:
         python-version: ['3.9', '3.10', '3.11', '3.12', '3.13', '3.14']
+        lxml: ['lxml']
+        include:
+          # keep lxml < 6 (libxml2 < 2.14) covered on the oldest python
+          - python-version: '3.9'
+            lxml: 'lxml<6'
 
     steps:
     - uses: actions/checkout@v7
@@ -27,6 +32,8 @@ jobs:
         python -m pip install flake8 pytest pytest-cov
         if [ -f ./requirements/python ]; then pip install -r ./requirements/python; fi
         if [ -f ./requirements/python-dev ]; then pip install -r ./requirements/python-dev; fi
+        pip install "${{ matrix.lxml }}"
+        python -c "import lxml.etree as e; print('lxml', e.LXML_VERSION, 'libxml2', e.LIBXML_VERSION)"
     - name: Lint with flake8
       run: |
         # stop the build if there are Python syntax errors or undefined names

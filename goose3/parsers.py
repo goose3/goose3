@@ -129,10 +129,9 @@ class Parser:
 
     @classmethod
     def text_to_para(cls, text):
-        try:
-            return cls.fromstring(text)
-        except etree.ParserError:
-            return etree.Element("empty")
+        # build the <p> explicitly: how lxml.html.fromstring wraps bare text depends on the
+        # libxml2 version (<p> before 2.14, <span> from 2.14 / lxml 6 on)
+        return lxml.html.fragment_fromstring(encode_value(text), create_parent="p")
 
     @classmethod
     def get_children(cls, node):
