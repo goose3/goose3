@@ -21,9 +21,11 @@ limitations under the License.
 """
 
 import base64
+import binascii
 import logging
 import os
 
+import requests
 from PIL import Image
 
 from goose3.image import ImageDetails, LocallyStoredImage
@@ -63,11 +65,23 @@ class ImageUtils:
 
         # parse base64 image
         if src.startswith("data:image"):
-            image = cls.write_localfile_base64(link_hash, src, config)
-            return image
+            try:
+                return cls.write_localfile_base64(link_hash, src, config)
+            except (binascii.Error, ValueError):
+                # a broken image shouldn't sink the whole extraction unless in strict mode
+                if config.strict:
+                    raise
+                logger.warning("Skipping image with an invalid base64 data URI")
+                return None
 
         # download the image
-        data = http_client.fetch(src)
+        try:
+            data = http_client.fetch(src)
+        except requests.RequestException:
+            if config.strict:
+                raise
+            logger.warning("Skipping image %s: download failed", src)
+            return None
         if data:
             image = cls.write_localfile(data, link_hash, src, config)
             if image:

@@ -26,12 +26,14 @@ import shutil
 import tempfile
 import unittest
 
+import requests
 import requests_mock
 from PIL import Image as PILImage
 
 from goose3 import Goose
 from goose3.configuration import Configuration
 from goose3.image import Image, ImageDetails
+from goose3.network import NetworkError
 from goose3.utils.images import ImageUtils
 
 from .test_base import ARTICLE_PARAGRAPH, TestExtractionBase, linked_data_html
@@ -232,3 +234,34 @@ class ImageCandidateTests(ImageFetchingBase):
         for _ in range(3):
             self.extract(html, {})
         self.assertEqual(images.KNOWN_IMG_DOM_NAMES, before)
+
+
+class FailedImageTests(ImageFetchingBase):
+    def page(self, *srcs):
+        imgs = "".join(f'<img src="{src}">' for src in srcs)
+        return f"<html><body><div>{ARTICLE_PARAGRAPH}{imgs}{ARTICLE_PARAGRAPH}</div></body></html>"
+
+    def test_not_strict_skips_failed_downloads(self):
+        good = "http://example.com/good.png"
+        responses = {
+            "http://example.com/timeout.png": {"exc": requests.exceptions.ConnectTimeout},
+            "http://example.com/refused.png": {"exc": requests.exceptions.ConnectionError},
+            good: {"content": png_bytes(600, 400, padding=9000)},
+        }
+        html = self.page("http://example.com/timeout.png", "http://example.com/refused.png", good)
+        article = self.extract(html, responses, strict=False)
+        self.assertEqual(article.top_image.src, good)
+        self.assertTrue(article.cleaned_text)
+
+    def test_not_strict_skips_broken_data_uri(self):
+        good = "http://example.com/good.png"
+        html = self.page("data:image/png;base64,not*base64", good)
+        article = self.extract(html, {good: {"content": png_bytes(600, 400, padding=9000)}}, strict=False)
+        self.assertEqual(article.top_image.src, good)
+
+    def test_strict_raises_on_failed_download(self):
+        html = self.page("http://example.com/missing.png")
+        with self.assertRaises(NetworkError):
+            self.extract(html, {"http://example.com/missing.png": {"status_code": 404}}, strict=True)
+        with self.assertRaises(requests.exceptions.ConnectionError):
+            self.extract(html, {"http://example.com/missing.png": {"exc": requests.exceptions.ConnectionError}})
