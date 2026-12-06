@@ -76,8 +76,8 @@ class Parser:
 
     @classmethod
     def get_element_by_id(cls, node, idd):
-        selector = f'//*[@id="{idd}"]'
-        elems = node.xpath(selector)
+        # pass the id as an XPath variable; interpolating it breaks on (or is injectable through) quotes
+        elems = node.xpath("//*[@id=$idd]", idd=idd)
         if elems:
             return elems[0]
         return None

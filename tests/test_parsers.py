@@ -319,6 +319,14 @@ class ParserBase(unittest.TestCase):
         result = self.parser.node_to_string(doc)
         self.assertEqual(expected, result)
 
+    def test_get_element_by_id(self):
+        doc = self.parser.fromstring("""<html><body><div id="plain">a</div><div id='say"hi"'>b</div></body></html>""")
+        self.assertEqual(self.parser.get_element_by_id(doc, "plain").text, "a")
+        # ids are page content: quotes must not break (or inject into) the lookup
+        self.assertEqual(self.parser.get_element_by_id(doc, 'say"hi"').text, "b")
+        self.assertIsNone(self.parser.get_element_by_id(doc, '"] | //*[@id="plain'))
+        self.assertIsNone(self.parser.get_element_by_id(doc, "missing"))
+
     @fail_after(CAMEL_CASE_DEPRICATION, "getElementById")
     def test_get_element_by_id_old(self):  # TODO: currently there isn't one that tests this functionality directly
         self.assertTrue(True)
