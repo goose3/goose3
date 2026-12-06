@@ -108,3 +108,14 @@ class TestPublishDateShapes(unittest.TestCase):
                 article = self.extract(self.schema_date(date))
                 self.assertIsNone(article.publish_date)
                 self.assertIsNone(article.publish_datetime_utc)
+
+    def test_duplicated_opengraph_date(self):
+        meta = '<meta property="article:published_time" content="2023-05-28T09:41:17+02:00">'
+        og_type = '<meta property="og:type" content="article">'
+        article = self.extract(f"<html><head>{og_type}{meta}{meta}</head><body><p>text</p></body></html>")
+        self.assertEqual(article.publish_date, "2023-05-28T09:41:17+02:00")
+        self.assertEqual(article.publish_datetime_utc.isoformat(), "2023-05-28T07:41:17+00:00")
+
+    def test_schema_date_list(self):
+        article = self.extract(self.schema_date(["2023-05-28T09:41:17+02:00", "2023-05-29T10:00:00+02:00"]))
+        self.assertEqual(article.publish_date, "2023-05-28T09:41:17+02:00")
