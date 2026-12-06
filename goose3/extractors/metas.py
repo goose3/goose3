@@ -59,9 +59,8 @@ class MetasExtractor(BaseExtractor):
                     href = href.strip()
                     o = urlparse(href)
                     if not o.hostname:
-                        tmp = urlparse(self.article.final_url)
-                        domain = f"{tmp.scheme}://{tmp.hostname}"
-                        href = urljoin(domain, href)
+                        # resolve relative to the article url (keeps the port and path)
+                        href = urljoin(self.article.final_url, href)
                     return href
         return self.article.final_url
 
