@@ -11,11 +11,11 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ['3.9', '3.10', '3.11', '3.12', '3.13', '3.14']
+        python-version: ['3.10', '3.11', '3.12', '3.13', '3.14', '3.15']
         lxml: ['lxml']
         include:
           # keep lxml < 6 (libxml2 < 2.14) covered on the oldest python
-          - python-version: '3.9'
+          - python-version: '3.10'
             lxml: 'lxml<6'
 
     steps:
