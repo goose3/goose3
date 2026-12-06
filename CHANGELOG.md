@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+* Remove the `camelCase` aliases deprecated in `3.1.13` (e.g. `Parser.getElementsByTag`, `innerTrim`); use the `snake_case` names; [see issue #151](https://github.com/goose3/goose3/issues/151)
 * Remove support for python `3.9`; add python `3.15`
 * Support `lxml` 6; bare text in the content cleanup is now always wrapped in a `<p>` regardless of the libxml2 version
 * Schema.org / JSON-LD: accept `@context` with a trailing slash or as a list, and `@type` as a list; skip non-object entries instead of failing
