@@ -1,5 +1,10 @@
 # Goose3
 
+### Unreleased
+
+* Remove support for python `3.9`; add python `3.15`
+* Support `lxml` 6; bare text in the content cleanup is now always wrapped in a `<p>` regardless of the libxml2 version
+
 ### 3.1.22
 
 * Update to the Kurdish language stopwords; Thanks [cikay](https://github.com/cikay)

@@ -344,6 +344,16 @@ class ParserBase(unittest.TestCase):
     def test_child_nodes_with_text_old(self):  # TODO: currently there isn't one that tests this functionality directly
         self.assertTrue(True)
 
+    def test_text_to_para(self):
+        # bare text must become a <p> whatever libxml2 version lxml is built with
+        para = self.parser.text_to_para("plain text here")
+        self.assertEqual(para.tag, "p")
+        self.assertEqual(para.text, "plain text here")
+
+        para = self.parser.text_to_para('text with <a href="x">a link</a> inside')
+        self.assertEqual(para.tag, "p")
+        self.assertEqual(self.parser.get_text(para), "text with a link inside")
+
     @fail_after(CAMEL_CASE_DEPRICATION, "textToPara")
     def test_text_to_para_old(self):  # TODO: currently there isn't one that tests this functionality directly
         self.assertTrue(True)

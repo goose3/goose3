@@ -1,6 +1,6 @@
 requests
 Pillow
-lxml<6.0.0
+lxml
 cssselect
 beautifulsoup4
 python-dateutil
