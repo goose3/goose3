@@ -20,14 +20,21 @@ See the License for the specific language governing permissions and
 limitations under the License.
 """
 
+import io
 import os
+import shutil
+import tempfile
 import unittest
 
+import requests_mock
+from PIL import Image as PILImage
+
+from goose3 import Goose
 from goose3.configuration import Configuration
 from goose3.image import Image, ImageDetails
 from goose3.utils.images import ImageUtils
 
-from .test_base import TestExtractionBase
+from .test_base import ARTICLE_PARAGRAPH, TestExtractionBase, linked_data_html
 
 CURRENT_PATH = os.path.dirname(os.path.abspath(__file__))
 
@@ -155,3 +162,49 @@ class ImageUtilsTests(unittest.TestCase):
         for k, v in list(expected_results.items()):
             attr = "get_%s" % k
             self.assertEqual(getattr(image_detail, attr)(), v)
+
+
+def png_bytes(width, height, padding=0):
+    """A real PNG of the given size, padded so it passes the minimum byte size check"""
+    buf = io.BytesIO()
+    PILImage.new("RGB", (width, height)).save(buf, "PNG")
+    return buf.getvalue() + b"\0" * padding
+
+
+class ImageFetchingBase(unittest.TestCase):
+    """Image extraction against mocked image responses"""
+
+    url = "http://example.com/article.html"
+
+    def setUp(self):
+        self.storage = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.storage, ignore_errors=True)
+
+    def extract(self, html, responses, **config):
+        config = dict({"enable_image_fetching": True, "local_storage_path": self.storage}, **config)
+        with requests_mock.Mocker() as mock, Goose(config) as g:
+            for url, kwargs in responses.items():
+                mock.get(url, **kwargs)
+            return g.extract(raw_html=html, url=self.url)
+
+
+class SchemaImageShapesTests(ImageFetchingBase):
+    big_png = {"content": png_bytes(600, 400, padding=9000)}
+
+    def test_opengraph_image_list(self):
+        metas = "".join(
+            f'<meta property="og:image" content="http://example.com/{name}.png">' for name in ("first", "second")
+        )
+        html = f"<html><head>{metas}</head><body><div>{ARTICLE_PARAGRAPH}</div></body></html>"
+        article = self.extract(html, {requests_mock.ANY: self.big_png})
+        self.assertEqual(article.top_image.src, "http://example.com/first.png")
+        self.assertEqual(article.top_image.extraction_type, "opengraph")
+
+    def test_schema_image_shapes(self):
+        first = "http://example.com/first.png"
+        for image in (first, [first, "http://example.com/second.png"], {"url": first}, [{"url": first}]):
+            with self.subTest(image=image):
+                html = linked_data_html({"@context": "https://schema.org", "@type": "NewsArticle", "image": image})
+                article = self.extract(html, {requests_mock.ANY: self.big_png})
+                self.assertEqual(article.top_image.src, first)
+                self.assertEqual(article.top_image.extraction_type, "schema.org")

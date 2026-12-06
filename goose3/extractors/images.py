@@ -286,11 +286,23 @@ class ImageExtractor(BaseExtractor):
         Supported Schemas
          - Open Graph
          - schema.org"""
-        if "image" in self.article.opengraph:
-            return self.get_image(self.article.opengraph["image"], extraction_type="opengraph")
-        if self.article.schema and "image" in self.article.schema and "url" in self.article.schema["image"]:
-            return self.get_image(self.article.schema["image"]["url"], extraction_type="schema.org")
+        src = self._image_url(self.article.opengraph.get("image"))
+        if src:
+            return self.get_image(src, extraction_type="opengraph")
+        src = self._image_url(self.article.schema.get("image")) if self.article.schema else None
+        if src:
+            return self.get_image(src, extraction_type="schema.org")
         return None
+
+    @staticmethod
+    def _image_url(value):
+        """Pull an image URL out of an opengraph / schema.org value: a URL, an ImageObject with a `url`, or a list
+        of either (the first one wins)"""
+        if isinstance(value, list):
+            value = value[0] if value else None
+        if isinstance(value, dict):
+            value = value.get("url")
+        return value if isinstance(value, str) and value else None
 
     def get_local_image(self, src):
         """returns the bytes of the image file on disk"""
