@@ -27,8 +27,7 @@ import warnings
 from typing import Dict, Set
 import unicodedata
 
-from goose3.utils import FileHelper, deprecated
-from goose3.utils.constants import CAMEL_CASE_DEPRICATION
+from goose3.utils import FileHelper
 from goose3.utils.encoding import DjangoUnicodeDecodeError, smart_str, smart_unicode
 
 SPACE_SYMBOLS = re.compile(r"[\s\xa0\t]")
@@ -85,17 +84,6 @@ def encode_value(value):
     except Exception:
         value = string_org
     return value
-
-
-# Aliases
-@deprecated(f"Deprecated and to be removed in v{CAMEL_CASE_DEPRICATION}; use inner_trim instead")
-def innerTrim(value):
-    return inner_trim(value)
-
-
-@deprecated(f"Deprecated and to be removed in v{CAMEL_CASE_DEPRICATION}; use encode_value instead")
-def encodeValue(value):
-    return encode_value(value)
 
 
 class WordStats:

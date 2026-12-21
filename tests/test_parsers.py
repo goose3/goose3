@@ -27,8 +27,6 @@ from unittest import mock
 
 from goose3 import Goose
 from goose3.parsers import Parser, ParserSoup
-from goose3.utils.constants import CAMEL_CASE_DEPRICATION
-from tests.test_base import fail_after
 
 CURRENT_PATH = os.path.dirname(os.path.abspath(__file__))
 
@@ -281,44 +279,6 @@ class ParserBase(unittest.TestCase):
         html += "</body></html>"
         self.parser.fromstring(html)
 
-    @fail_after(CAMEL_CASE_DEPRICATION, "nodeToString")
-    def test_tostring_old(self):
-        html = "<html><body>"
-        html += "<p>this is a test <a>link</a> and this is <strong>strong</strong></p>"
-        html += "</body></html>"
-        doc = self.parser.fromstring(html)
-        result = self.parser.nodeToString(doc)
-        self.assertEqual(html, result)
-
-    @fail_after(CAMEL_CASE_DEPRICATION, "replaceTag")
-    def test_replace_tag_old(self):
-        html = self.get_html("parser/test1.html")
-        doc = self.parser.fromstring(html)
-
-        # replace all p with div
-        ps = self.parser.get_elements_by_tag(doc, tag="p")
-        divs = self.parser.get_elements_by_tag(doc, tag="div")
-        pcount = len(ps)
-        divcount = len(divs)
-        for p in ps:
-            self.parser.replaceTag(p, "div")
-        divs2 = self.parser.get_elements_by_tag(doc, tag="div")
-        divcount2 = len(divs2)
-        self.assertEqual(divcount2, pcount + divcount)
-
-    @fail_after(CAMEL_CASE_DEPRICATION, "stripTags")
-    def test_strip_tags_old(self):
-        html = "<html><body>"
-        html += "<p>this is a test <a>link</a> and this is <strong>strong</strong></p>"
-        html += "</body></html>"
-        expected = "<html><body>"
-        expected += "<p>this is a test link and this is strong</p>"
-        expected += "</body></html>"
-        doc = self.parser.fromstring(html)
-        self.parser.stripTags(doc, "a", "strong")
-        result = self.parser.node_to_string(doc)
-        self.assertEqual(expected, result)
-
     def test_get_element_by_id(self):
         doc = self.parser.fromstring("""<html><body><div id="plain">a</div><div id='say"hi"'>b</div></body></html>""")
         self.assertEqual(self.parser.get_element_by_id(doc, "plain").text, "a")
@@ -326,33 +286,6 @@ class ParserBase(unittest.TestCase):
         self.assertEqual(self.parser.get_element_by_id(doc, 'say"hi"').text, "b")
         self.assertIsNone(self.parser.get_element_by_id(doc, '"] | //*[@id="plain'))
         self.assertIsNone(self.parser.get_element_by_id(doc, "missing"))
-
-    @fail_after(CAMEL_CASE_DEPRICATION, "getElementById")
-    def test_get_element_by_id_old(self):  # TODO: currently there isn't one that tests this functionality directly
-        self.assertTrue(True)
-
-    @fail_after(CAMEL_CASE_DEPRICATION, "getElementsByTag")
-    def test_get_elements_by_tag_old(self):
-        html = "<html><body>"
-        html += '<p>this is a test <a class="link">link</a> and this is <strong class="link">strong</strong></p>'
-        html += '<p>this is a test and this is <strong class="link">strong</strong></p>'
-        html += "</body></html>"
-        doc = self.parser.fromstring(html)
-        p = self.parser.getElementsByTag(doc, tag="p")[0]
-
-        self.assertEqual(len(p), 2)
-
-    @fail_after(CAMEL_CASE_DEPRICATION, "appendChild")
-    def test_append_child_old(self):  # TODO: currently there isn't one that tests this functionality directly
-        self.assertTrue(True)
-
-    @fail_after(CAMEL_CASE_DEPRICATION, "childNodes")
-    def test_child_nodes_old(self):  # TODO: currently there isn't one that tests this functionality directly
-        self.assertTrue(True)
-
-    @fail_after(CAMEL_CASE_DEPRICATION, "childNodesWithText")
-    def test_child_nodes_with_text_old(self):  # TODO: currently there isn't one that tests this functionality directly
-        self.assertTrue(True)
 
     def test_text_to_para(self):
         # bare text must become a <p> whatever libxml2 version lxml is built with
@@ -363,92 +296,6 @@ class ParserBase(unittest.TestCase):
         para = self.parser.text_to_para('text with <a href="x">a link</a> inside')
         self.assertEqual(para.tag, "p")
         self.assertEqual(self.parser.get_text(para), "text with a link inside")
-
-    @fail_after(CAMEL_CASE_DEPRICATION, "textToPara")
-    def test_text_to_para_old(self):  # TODO: currently there isn't one that tests this functionality directly
-        self.assertTrue(True)
-
-    @fail_after(CAMEL_CASE_DEPRICATION, "getChildren")
-    def test_get_children_old(self):  # TODO: currently there isn't one that tests this functionality directly
-        self.assertTrue(True)
-
-    @fail_after(CAMEL_CASE_DEPRICATION, "getElementsByTags")
-    def test_get_elements_by_tags_old(self):
-        html = "<html><body>"
-        html += '<p>this is a test <a class="link">link</a> and this is <strong class="link">strong</strong></p>'
-        html += '<p>this is a test and this is <strong class="link">strong</strong></p>'
-        html += "</body></html>"
-        doc = self.parser.fromstring(html)
-        elements = self.parser.getElementsByTags(doc, ["p", "a", "strong"])
-        self.assertEqual(len(elements), 5)
-
-        # find childs within the first p
-        p = self.parser.get_elements_by_tag(doc, tag="p")[0]
-        elements = self.parser.getElementsByTags(p, ["p", "a", "strong"])
-        self.assertEqual(len(elements), 2)
-
-    @fail_after(CAMEL_CASE_DEPRICATION, "createElement")
-    def test_create_element_old(self):  # TODO: currently there isn't one that tests this functionality directly
-        self.assertTrue(True)
-
-    @fail_after(CAMEL_CASE_DEPRICATION, "getComments")
-    def test_get_comments_old(self):  # TODO: currently there isn't one that tests this functionality directly
-        self.assertTrue(True)
-
-    @fail_after(CAMEL_CASE_DEPRICATION, "getParent")
-    def test_get_parent_old(self):  # TODO: currently there isn't one that tests this functionality directly
-        self.assertTrue(True)
-
-    @fail_after(CAMEL_CASE_DEPRICATION, "getTag")
-    def test_get_tag_old(self):  # TODO: currently there isn't one that tests this functionality directly
-        self.assertTrue(True)
-
-    @fail_after(CAMEL_CASE_DEPRICATION, "getText")
-    def test_get_text_old(self):  # TODO: currently there isn't one that tests this functionality directly
-        self.assertTrue(True)
-
-    @fail_after(CAMEL_CASE_DEPRICATION, "previousSiblings")
-    def test_previous_siblings_old(self):  # TODO: currently there isn't one that tests this functionality directly
-        self.assertTrue(True)
-
-    @fail_after(CAMEL_CASE_DEPRICATION, "nextSibling")
-    def test_next_sibling_old(self):  # TODO: currently there isn't one that tests this functionality directly
-        self.assertTrue(True)
-
-    @fail_after(CAMEL_CASE_DEPRICATION, "isTextNode")
-    def test_is_text_node_old(self):  # TODO: currently there isn't one that tests this functionality directly
-        self.assertTrue(True)
-
-    @fail_after(CAMEL_CASE_DEPRICATION, "getAttribute")
-    def test_get_attribute_old(self):  # TODO: currently there isn't one that tests this functionality directly
-        self.assertTrue(True)
-
-    @fail_after(CAMEL_CASE_DEPRICATION, "delAttribute")
-    def test_del_attribute_old(self):
-        html = self.get_html("parser/test1.html")
-        doc = self.parser.fromstring(html)
-
-        # find div element with class foo
-        elements = self.parser.get_elements_by_tag(doc, tag="div", attr="class", value="foo")
-        self.assertEqual(len(elements), 1)
-
-        div = elements[0]
-        # remove an unexistant attribute
-        self.parser.del_attribute(div, attr="bla")
-        # remove the attribute class
-        self.parser.del_attribute(div, attr="class")
-
-        # find div element with class foo
-        elements = self.parser.get_elements_by_tag(doc, tag="div", attr="class", value="foo")
-        self.assertEqual(len(elements), 0)
-
-    @fail_after(CAMEL_CASE_DEPRICATION, "setAttribute")
-    def test_set_attribute_old(self):  # TODO: currently there isn't one that tests this functionality directly
-        self.assertTrue(True)
-
-    @fail_after(CAMEL_CASE_DEPRICATION, "outerHtml")
-    def test_outer_html_old(self):  # TODO: currently there isn't one that tests this functionality directly
-        self.assertTrue(True)
 
 
 class TestParser(ParserBase):
