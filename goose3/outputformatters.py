@@ -41,6 +41,7 @@ class OutputFormatter:
 
         # top node
         self.top_node = None
+        self._plain_list_nodes = set()
 
     def get_language(self):
         """
@@ -60,6 +61,17 @@ class OutputFormatter:
     def get_formatted_text(self):
         self.top_node = self.article.top_node
         self.remove_negativescores_nodes()
+        # Identify plain text lists before stripping links and other markup.
+        self._plain_list_nodes.clear()
+        if self.config.parse_lists:
+            for node in self.top_node.xpath("./ul | ./ol"):
+                if node.attrib not in ({}, {"role": "list"}):
+                    continue
+                if len(node) > 0 and all(
+                    item.tag == "li" and len(item) == 0 and item.attrib in ({}, {"role": "listitem"}) for item in node
+                ):
+                    self._plain_list_nodes.add(node)
+                    self._plain_list_nodes.update(node)
         self.links_to_text()
         self.add_newline_to_br()
         self.replace_with_text()
@@ -136,6 +148,7 @@ class OutputFormatter:
             if (
                 (tag != "br" or text != "\\r")
                 and stop_words.get_stopword_count() < 3
+                and not (elm in self._plain_list_nodes and any(char.isalnum() for char in text))
                 and len(self.parser.get_elements_by_tag(elm, tag="object")) == 0
                 and len(self.parser.get_elements_by_tag(elm, tag="embed")) == 0
             ):
