@@ -53,6 +53,17 @@ class TestSchemaShapes(unittest.TestCase):
         self.assertEqual(self.extract_schema({"@context": "https://schema.org", "@graph": [1, "text"]}), None)
         self.assertEqual(self.extract_schema("text", 1, NEWS_ARTICLE), NEWS_ARTICLE)
 
+    def test_graph_inside_array(self):
+        article = {"@type": "NewsArticle", "headline": "First"}
+        graph = {"@context": "https://schema.org", "@graph": [article]}
+        self.assertEqual(self.extract_schema(graph), article)
+        self.assertEqual(self.extract_schema([graph]), article)
+        self.assertEqual(self.extract_schema([graph, NEWS_ARTICLE]), article)
+
+    def test_array_graph_with_unrelated_context_is_skipped(self):
+        graph = {"@context": "https://example.com", "@graph": [{"@type": "NewsArticle"}]}
+        self.assertEqual(self.extract_schema([graph, NEWS_ARTICLE]), NEWS_ARTICLE)
+
     def test_context_variants(self):
         for context in ("https://schema.org/", "http://schema.org/", ["https://schema.org", {"@language": "en"}]):
             with self.subTest(context=context):
