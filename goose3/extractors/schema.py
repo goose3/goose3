@@ -48,15 +48,14 @@ class SchemaExtractor(BaseExtractor):
         for meta in metas:
             try:
                 content = json.loads(meta.text_content())
-                if isinstance(content, list):
-                    linked_data.extend([context for context in content if self.__validate_context(context)])
-                elif isinstance(content, dict) and self.__validate_context(content):
-                    if "@graph" in content and isinstance(content["@graph"], list):
-                        linked_data.extend(content["@graph"])
-                    elif "@graph" in content:
-                        linked_data.append(content["@graph"])
+                for node in content if isinstance(content, list) else [content]:
+                    if not self.__validate_context(node):
+                        continue
+                    graph = node.get("@graph", node)
+                    if isinstance(graph, list):
+                        linked_data.extend(graph)
                     else:
-                        linked_data.append(content)
+                        linked_data.append(graph)
             except (ValueError, KeyError):
                 # If the contents are not proper JSON or a key we expect
                 # to exist does not, continue to the next tag.
