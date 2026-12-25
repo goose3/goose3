@@ -109,6 +109,16 @@ class TestPublishDateShapes(unittest.TestCase):
                 self.assertIsNone(article.publish_date)
                 self.assertIsNone(article.publish_datetime_utc)
 
+    def test_timezones_west_of_utc_with_half_hours(self):
+        for date, expected in (
+            ("2023-01-15 12:00 NST", "2023-01-15T15:30:00+00:00"),
+            ("2023-07-15 12:00 NDT", "2023-07-15T14:30:00+00:00"),
+            ("2023-07-15 12:00 MART", "2023-07-15T21:30:00+00:00"),
+        ):
+            with self.subTest(date=date):
+                article = self.extract(self.schema_date(date))
+                self.assertEqual(article.publish_datetime_utc.isoformat(), expected)
+
     def test_duplicated_opengraph_date(self):
         meta = '<meta property="article:published_time" content="2023-05-28T09:41:17+02:00">'
         og_type = '<meta property="og:type" content="article">'

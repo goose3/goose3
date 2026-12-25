@@ -11,6 +11,7 @@
 * Fall back to the other parser when the configured one fails (the retry used the same parser)
 * Resolve relative canonical links against the article URL (keeps the port and path)
 * Fix crashes on pages with their own `gravityscore` attribute and on element ids containing quotes
+* Fix the sign of the Newfoundland (`NST`, `NDT`) and Marquesas (`MART`) UTC offsets in `publish_datetime_utc`
 * Find `<meta>` charsets in linear time; hostile pages with many unclosed `<meta` tags could take seconds to minutes
 
 ### 3.1.22
