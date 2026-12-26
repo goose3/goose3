@@ -23,6 +23,9 @@ limitations under the License.
 from goose3.utils import ReplaceSequence
 
 
+_BLOCK_TAGS = ("blockquote", "dl", "div", "ol", "p", "pre", "table", "ul")
+
+
 class DocumentCleaner:
     def __init__(self, config, article):
         # config
@@ -172,9 +175,8 @@ class DocumentCleaner:
         childs = self.parser.child_nodes_with_text(div)
 
         for kid in childs:
-            # node is a p
-            # and already have some replacement text
-            if self.parser.get_tag(kid) == "p" and len(replacement_text) > 0:
+            # Keep buffered text before the next block, leaving inline links in the buffer.
+            if self.parser.get_tag(kid) in _BLOCK_TAGS and replacement_text:
                 new_node = self.get_flushed_buffer("".join(replacement_text))
                 nodes_to_return.append(new_node)
                 replacement_text = []
@@ -235,7 +237,7 @@ class DocumentCleaner:
         bad_divs = 0
         else_divs = 0
         divs = self.parser.get_elements_by_tag(doc, tag=dom_type)
-        tags = ["a", "blockquote", "dl", "div", "img", "ol", "p", "pre", "table", "ul"]
+        tags = (*_BLOCK_TAGS, "a", "img")
 
         for div in divs:
             items = self.parser.get_elements_by_tags(div, tags)
