@@ -28,6 +28,19 @@ class TestMixedContentOrder(unittest.TestCase):
             with self.subTest(block=block):
                 self.assert_text_order(f"{self.FIRST}{block}{self.LAST}")
 
+    def test_photo_credit_does_not_split_surrounding_text(self):
+        photo = '<div><img src="/photo.jpg"><span>Photo credit</span></div>'
+        result = self.extract(f"{self.FIRST}{photo}{self.LAST}")
+        self.assertIn(self.FIRST, result)
+        self.assertIn(self.LAST, result)
+        self.assertNotIn("\n\n", result)
+
+    def test_photo_with_a_paragraph_keeps_text_order(self):
+        for tag in ("p", "span"):
+            with self.subTest(tag=tag):
+                block = f'<div><img src="/photo.jpg"><{tag}>{self.MIDDLE}</{tag}></div>'
+                self.assert_text_order(f"{self.FIRST}{block}{self.LAST}")
+
     def test_inline_links_stay_with_their_text(self):
         first = self.FIRST.replace("first statement", '<a href="/one">first</a> <a href="/two">statement</a>')
         self.assert_text_order(f"{first}<p>{self.MIDDLE}</p>{self.LAST}")

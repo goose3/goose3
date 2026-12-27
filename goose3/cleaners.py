@@ -168,6 +168,21 @@ class DocumentCleaner:
     def get_flushed_buffer(self, replacement_text):
         return self.parser.text_to_para(replacement_text)
 
+    def _is_text_block(self, node):
+        tag = self.parser.get_tag(node)
+        if tag != "div" or not self.parser.get_elements_by_tag(node, tag="img"):
+            return tag in _BLOCK_TAGS
+        if self.parser.get_elements_by_tags(node, _BLOCK_TAGS):
+            return True
+
+        # An inline photo credit below the formatter's paragraph threshold
+        # is discarded later and should not split the surrounding text.
+        language = self.config.target_language
+        if self.config.use_meta_language and self.article and self.article.meta_lang:
+            language = self.article.meta_lang[:2]
+        words = self.config.stopwords_class(language=language).get_stopword_count(self.parser.get_text(node))
+        return words.get_stopword_count() >= 3
+
     def get_replacement_nodes(self, div):
         replacement_text = []
         nodes_to_return = []
@@ -176,7 +191,7 @@ class DocumentCleaner:
 
         for kid in childs:
             # Keep buffered text before the next block, leaving inline links in the buffer.
-            if self.parser.get_tag(kid) in _BLOCK_TAGS and replacement_text:
+            if replacement_text and self._is_text_block(kid):
                 new_node = self.get_flushed_buffer("".join(replacement_text))
                 nodes_to_return.append(new_node)
                 replacement_text = []
