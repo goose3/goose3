@@ -44,8 +44,19 @@ class MetasExtractor(BaseExtractor):
         kwargs = {"tag": "link", "attr": "rel", "value": "icon"}
         meta = self.parser.get_elements_by_tag(self.article.doc, **kwargs)
         if meta:
-            favicon = self.parser.get_attribute(meta[0], "href")
-            return favicon
+            # The rel search above is a substring match, so it also finds
+            # apple-touch-icon and mask-icon links; prefer a real "icon"
+            # rel token and only fall back to those if there is none.
+            fallback = ""
+            for element in meta:
+                href = self.parser.get_attribute(element, "href")
+                if not href:
+                    continue
+                rel = self.parser.get_attribute(element, "rel") or ""
+                if "icon" in rel.lower().split():
+                    return href
+                fallback = fallback or href
+            return fallback
         return ""
 
     def get_canonical_link(self):
