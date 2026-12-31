@@ -99,3 +99,17 @@ class TestSchemaAuthorShapes(unittest.TestCase):
 
     def test_author_list_of_strings_and_dicts(self):
         self.assertEqual(self.extract_authors(["John Smith", {"name": "Jane Doe"}]), ["John Smith", "Jane Doe"])
+
+    def test_mixed_authors_keep_only_named_entries(self):
+        authors = [None, "John Smith", False, {}, {"name": 7}, "  ", {"name": "Jane Doe"}]
+        self.assertEqual(self.extract_authors(authors), ["John Smith", "Jane Doe"])
+
+    def test_unusable_schema_authors_allow_meta_fallback(self):
+        for author in (42, False, [None, {"name": " "}], ""):
+            with self.subTest(author=author):
+                html = linked_data_html(
+                    {"@context": "https://schema.org", "@type": "NewsArticle", "author": author},
+                    head='<meta name="author" content="Jane Doe">',
+                )
+                with Goose() as g:
+                    self.assertEqual(g.extract(raw_html=html).authors, ["Jane Doe"])
