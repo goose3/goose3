@@ -74,10 +74,7 @@ class TestFavicon(unittest.TestCase):
         self.assertEqual(self.favicon(head), "/favicon.ico")
 
     def test_shortcut_icon_preferred_over_mask(self):
-        head = (
-            '<link rel="mask-icon" href="/mask.svg">'
-            '<link rel="shortcut icon" href="/favicon.ico">'
-        )
+        head = '<link rel="mask-icon" href="/mask.svg">' '<link rel="shortcut icon" href="/favicon.ico">'
         self.assertEqual(self.favicon(head), "/favicon.ico")
 
     def test_apple_touch_icon_fallback(self):
