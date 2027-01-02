@@ -57,3 +57,34 @@ class TestCanonicalLink(unittest.TestCase):
     def test_absolute_canonical(self):
         self.assertEqual(self.canonical("https://other.example.org/a"), "https://other.example.org/a")
         self.assertEqual(self.canonical("//cdn.example.org/a"), "//cdn.example.org/a")
+
+
+class TestFavicon(unittest.TestCase):
+    def favicon(self, head):
+        html = f"<html><head>{head}</head><body><p>text</p></body></html>"
+        with Goose({"enable_image_fetching": False}) as g:
+            return g.extract(raw_html=html).meta_favicon
+
+    def test_icon_preferred_over_apple_and_mask(self):
+        head = (
+            '<link rel="apple-touch-icon" href="/apple.png">'
+            '<link rel="mask-icon" href="/mask.svg">'
+            '<link rel="icon" href="/favicon.ico">'
+        )
+        self.assertEqual(self.favicon(head), "/favicon.ico")
+
+    def test_shortcut_icon_preferred_over_mask(self):
+        head = '<link rel="mask-icon" href="/mask.svg">' '<link rel="shortcut icon" href="/favicon.ico">'
+        self.assertEqual(self.favicon(head), "/favicon.ico")
+
+    def test_apple_touch_icon_fallback(self):
+        head = '<link rel="apple-touch-icon" href="/apple.png">'
+        self.assertEqual(self.favicon(head), "/apple.png")
+
+    def test_icon_without_href_is_skipped(self):
+        head = (
+            '<link rel="apple-touch-icon" href="/apple.png">'
+            '<link rel="icon">'
+            '<link rel="icon" href="/favicon.ico">'
+        )
+        self.assertEqual(self.favicon(head), "/favicon.ico")
